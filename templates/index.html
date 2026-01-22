@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyAFAR Video Processor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .drag-over {
+            @apply bg-blue-50 border-blue-500;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 to-slate-800 min-h-screen">
+    <div class="max-w-3xl mx-auto px-4 py-16">
+        
+        <!-- HEADER -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-white mb-2">PyAFAR Video Processor</h1>
+            <p class="text-gray-300">Análise Temporal de Ações Faciais</p>
+        </div>
+
+        <!-- MAIN CARD -->
+        <div class="bg-white rounded-lg shadow-xl overflow-hidden">
+            
+            <!-- UPLOAD SECTION -->
+            <div class="p-8" id="uploadSection">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-2">Enviar Arquivos</h2>
+                    <p class="text-gray-600">Selecione um vídeo (MP4, AVI, MOV) e seu arquivo CSV PyAFAR</p>
+                </div>
+
+                <!-- VIDEO UPLOAD -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">Vídeo</label>
+                    <div id="videoDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer transition-all hover:border-blue-500 hover:bg-blue-50">
+                        <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                            <path d="M28 8H12a4 4 0 00-4 4v20a4 4 0 004 4h24a4 4 0 004-4V20m-8-12l-4-4m0 0l-4 4m4-4v12"/>
+                        </svg>
+                        <p class="text-gray-700 font-semibold mb-1">Arraste o vídeo aqui</p>
+                        <p class="text-gray-500 text-sm">ou clique para selecionar</p>
+                        <input type="file" id="videoInput" accept="video/*" class="hidden">
+                    </div>
+                    <div id="videoInfo" class="mt-2 text-sm text-gray-600 hidden">
+                        <p>📹 <span id="videoName"></span></p>
+                    </div>
+                </div>
+
+                <!-- CSV UPLOAD -->
+                <div class="mb-8">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">Arquivo CSV (PyAFAR Output)</label>
+                    <div id="csvDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer transition-all hover:border-green-500 hover:bg-green-50">
+                        <svg class="mx-auto h-10 w-10 text-gray-400 mb-2" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                            <path d="M8 14h32M8 22h32M8 30h32M5 6h38a2 2 0 012 2v32a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"/>
+                        </svg>
+                        <p class="text-gray-700 font-semibold mb-1">Arraste o CSV aqui</p>
+                        <p class="text-gray-500 text-sm">ou clique para selecionar</p>
+                        <input type="file" id="csvInput" accept=".csv" class="hidden">
+                    </div>
+                    <div id="csvInfo" class="mt-2 text-sm text-gray-600 hidden">
+                        <p>📊 <span id="csvName"></span></p>
+                    </div>
+                </div>
+
+                <!-- SUBMIT BUTTON -->
+                <button id="uploadBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    🚀 Processar Vídeo
+                </button>
+                <p class="text-xs text-gray-500 mt-3 text-center">Máximo 500MB | Formatos suportados: MP4, AVI, MOV, MKV, WEBM</p>
+            </div>
+
+            <!-- PROCESSING SECTION -->
+            <div id="processingSection" class="p-8 hidden">
+                <div class="text-center">
+                    <div class="mb-4">
+                        <svg class="animate-spin h-12 w-12 text-blue-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Processando Vídeo...</h3>
+                    <p id="processingStatus" class="text-gray-600 mb-4">Gerando gráficos de AUs</p>
+                    
+                    <!-- PROGRESS BAR -->
+                    <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                        <div id="progressBar" class="bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                    
+                    <!-- STEPS -->
+                    <div class="space-y-2 text-left text-sm text-gray-600">
+                        <p id="step1" class="transition-colors">⏳ Carregando arquivos...</p>
+                        <p id="step2" class="transition-colors">⏳ Processando frames...</p>
+                        <p id="step3" class="transition-colors">⏳ Finalizando vídeo...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESULT SECTION -->
+            <div id="resultSection" class="p-8 hidden">
+                <div class="text-center">
+                    <div class="mb-4">
+                        <svg class="h-16 w-16 text-green-600 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-semibold text-gray-800 mb-2">Processamento Concluído! ✨</h3>
+                    <p class="text-gray-600 mb-6">Seu vídeo está pronto para download</p>
+                    
+                    <button id="downloadBtn" class="inline-block bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors mb-4">
+                        📥 Baixar Vídeo Processado
+                    </button>
+                    
+                    <button id="resetBtn" class="block w-full mt-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors">
+                        ➕ Processar Outro
+                    </button>
+                </div>
+            </div>
+
+            <!-- ERROR SECTION -->
+            <div id="errorSection" class="p-8 hidden">
+                <div class="text-center">
+                    <svg class="h-16 w-16 text-red-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <h3 class="text-xl font-semibold text-red-600 mb-2">Erro no Processamento</h3>
+                    <p id="errorMessage" class="text-gray-600 mb-6"></p>
+                    <button id="errorResetBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                        🔄 Tentar Novamente
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="mt-8 text-center text-gray-400 text-sm">
+            <p>TCC - Análise Temporal de Expressões Faciais com Deep Learning</p>
+            <p class="mt-1">PyAFAR Video Renderer v1.0</p>
+        </div>
+
+    </div>
+
+    <script>
+        // ====================================================================
+        // ELEMENTOS
+        // ====================================================================
+        const videoDropZone = document.getElementById('videoDropZone');
+        const videoInput = document.getElementById('videoInput');
+        const videoInfo = document.getElementById('videoInfo');
+        const videoName = document.getElementById('videoName');
+
+        const csvDropZone = document.getElementById('csvDropZone');
+        const csvInput = document.getElementById('csvInput');
+        const csvInfo = document.getElementById('csvInfo');
+        const csvName = document.getElementById('csvName');
+
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadSection = document.getElementById('uploadSection');
+        const processingSection = document.getElementById('processingSection');
+        const resultSection = document.getElementById('resultSection');
+        const errorSection = document.getElementById('errorSection');
+
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const errorResetBtn = document.getElementById('errorResetBtn');
+        const progressBar = document.getElementById('progressBar');
+
+        let selectedVideo = null;
+        let selectedCSV = null;
+        let downloadUrl = null;
+        let jobId = null;
+
+        // ====================================================================
+        // DRAG & DROP PARA VÍDEO
+        // ====================================================================
+        function setupDragDrop(dropZone, input, onFile) {
+            dropZone.addEventListener('click', () => input.click());
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    onFile(e.target.files[0]);
+                }
+            });
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                if (e.dataTransfer.files.length > 0) {
+                    onFile(e.dataTransfer.files[0]);
+                }
+            });
+        }
+
+        // Vídeo
+        setupDragDrop(videoDropZone, videoInput, (file) => {
+            selectedVideo = file;
+            videoName.textContent = `${file.name} (${(file.size / (1024*1024)).toFixed(2)}MB)`;
+            videoInfo.classList.remove('hidden');
+            updateUploadBtn();
+        });
+
+        // CSV
+        setupDragDrop(csvDropZone, csvInput, (file) => {
+            selectedCSV = file;
+            csvName.textContent = file.name;
+            csvInfo.classList.remove('hidden');
+            updateUploadBtn();
+        });
+
+        // ====================================================================
+        // UPLOAD & PROCESSAMENTO
+        // ====================================================================
+        function updateUploadBtn() {
+            uploadBtn.disabled = !(selectedVideo && selectedCSV);
+        }
+
+        function showSection(section) {
+            [uploadSection, processingSection, resultSection, errorSection].forEach(s => s.classList.add('hidden'));
+            section.classList.remove('hidden');
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedVideo || !selectedCSV) {
+                alert('Selecione vídeo E CSV');
+                return;
+            }
+
+            showSection(processingSection);
+            uploadBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('video', selectedVideo);
+            formData.append('csv', selectedCSV);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erro no upload');
+                }
+
+                jobId = data.job_id;
+                
+                // Polling do status
+                pollStatus();
+
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = error.message;
+                showSection(errorSection);
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        });
+
+        // ====================================================================
+        // POLLING DE STATUS
+        // ====================================================================
+        async function pollStatus() {
+            const maxAttempts = 600; // 10 minutos com polling a cada 1s
+            let attempts = 0;
+
+            while (attempts < maxAttempts) {
+                try {
+                    const response = await fetch(`/status/${jobId}`);
+                    const data = await response.json();
+
+                    // Atualizar barra de progresso
+                    const progress = data.progress || 0;
+                    progressBar.style.width = progress + '%';
+
+                    // Mensagem de status
+                    document.getElementById('processingStatus').textContent = data.message;
+
+                    if (data.status === 'completed') {
+                        downloadUrl = `/download/${data.output_file}`;
+                        downloadBtn.href = downloadUrl;
+                        showSection(resultSection);
+                        return;
+                    } else if (data.status === 'error') {
+                        throw new Error(data.message);
+                    }
+
+                    // Aguardar antes do próximo polling
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    attempts++;
+
+                } catch (error) {
+                    document.getElementById('errorMessage').textContent = error.message;
+                    showSection(errorSection);
+                    return;
+                }
+            }
+
+            document.getElementById('errorMessage').textContent = 'Timeout: processamento demorou muito tempo';
+            showSection(errorSection);
+        }
+
+        // ====================================================================
+        // DOWNLOAD & RESET
+        // ====================================================================
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = true;
+            link.click();
+        });
+
+        [resetBtn, errorResetBtn].forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedVideo = null;
+                selectedCSV = null;
+                downloadUrl = null;
+                jobId = null;
+                videoInput.value = '';
+                csvInput.value = '';
+                videoInfo.classList.add('hidden');
+                csvInfo.classList.add('hidden');
+                progressBar.style.width = '0%';
+                updateUploadBtn();
+                showSection(uploadSection);
+            });
+        });
+
+        // Inicializar
+        updateUploadBtn();
+    </script>
+
+</body>
+</html>

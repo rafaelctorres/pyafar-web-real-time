@@ -90,45 +90,55 @@ setupDragDrop(videoDropZone, videoInput, (file) => {
 // UPLOAD E PROCESSAMENTO
 // ============================================================================
 uploadBtn.addEventListener('click', async () => {
-    if (!selectedVideo) {
-        alert('Selecione um vídeo');
+    if (!selectedFile) {
+        alert('Selecione um vídeo primeiro!');
         return;
     }
     
-    showSection(processingSection);
-    uploadBtn.disabled = true;
+    // Captura tipo de modelo selecionado
+    const modelType = document.querySelector('input[name="modelType"]:checked').value;
+    console.log('🔬 Modelo selecionado:', modelType);
     
+    // Prepara FormData
     const formData = new FormData();
-    formData.append('file', selectedVideo);
-    formData.append('model_type', getSelectedModel()); // NOVO: Envia modelo selecionado
+    formData.append('file', selectedFile);         // ✅ CORRIGIDO: 'video' → 'file'
+    formData.append('modeltype', modelType);       // ✅ CORRIGIDO: 'model' → 'modeltype'
+    
+    // Mostra seção de processamento
+    showSection(processingSection);
+    updateSteps(0);
     
     try {
         console.log('📤 Enviando vídeo para servidor...');
-        console.log('🔬 Modelo selecionado:', getSelectedModel());
         
-        const response = await fetch('/api/upload', {
+        // Upload
+        const uploadResponse = await fetch('/api/upload', {
             method: 'POST',
             body: formData
         });
         
-        const data = await response.json();
-        
-        if (!response.ok) {
-            throw new Error(data.error || 'Erro no upload (Status ' + response.status + ')');
+        if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            throw new Error(errorData.error || 'Erro no upload');
         }
         
-        console.log('✅ Upload bem-sucedido. Job ID:', data.job_id);
-        jobId = data.job_id;
-        pollStatus();
+        const uploadData = await uploadResponse.json();
+        jobId = uploadData.job_id;
+        
+        console.log('✅ Upload concluído. Job ID:', jobId);
+        console.log('⏳ Iniciando polling de status...');
+        
+        // Inicia polling
+        await pollStatus();
         
     } catch (error) {
-        console.error('❌ Erro:', error);
+        console.error('❌ Erro no upload:', error);
         document.getElementById('errorMessage').textContent = error.message;
         showSection(errorSection);
-    } finally {
-        uploadBtn.disabled = false;
     }
 });
+
+
 
 // ============================================================================
 // POLLING DE STATUS

@@ -1,5 +1,5 @@
 /**
- * dashboard.js v3.4
+ * dashboard.js v3.4 (patched to hide affect detection UI)
  * Dashboard PyAFAR (Adults/Infants)
  *
  * - 3 grupos:
@@ -32,6 +32,50 @@ const charts = {
   occ: new Map(), // key: auNum -> Chart
   int: new Map(), // key: auNum -> Chart
 };
+
+// ============================================================================
+// FEATURE CHECK (AFFECT)
+// ============================================================================
+
+function hasAffectiveData() {
+  const windows = dashboardData?.affective_states?.windows;
+  return Array.isArray(windows) && windows.length > 0;
+}
+
+function hideEl(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add("hidden");
+}
+
+function disableEl(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.disabled = true;
+  el.classList.add("opacity-50", "cursor-not-allowed");
+}
+
+function applyAffectiveVisibilityRules() {
+  // Se não houver dados afetivos, esconda/neutralize os elementos do painel afetivo.
+  if (hasAffectiveData()) return;
+
+  // IDs mais comuns (se algum não existir, ok)
+  hideEl("affectivePanel");
+  hideEl("affectiveSection");
+  hideEl("affectiveStatesSection");
+  hideEl("stateIcon");
+  hideEl("stateName");
+  hideEl("stateConfidence");
+  hideEl("summaryEngagement");
+  hideEl("summaryFrustration");
+  hideEl("summaryConfusion");
+  hideEl("summaryNeutral");
+
+  // Timeline (canvas)
+  hideEl("timelineChart");
+
+  // Botão de download do CSV de estados (se existir)
+  disableEl("downloadStates");
+}
 
 // ============================================================================
 // METADADOS (PT-BR) DAS AUs
@@ -129,10 +173,15 @@ async function loadDashboardData(jobId) {
 
     dashboardData = await response.json();
 
+    // Aplique regras de visibilidade do painel afetivo assim que os dados chegarem
+    applyAffectiveVisibilityRules();
+
     initializeVideoPlayer();
     initializeCharts();
     setupEventListeners();
-    updateSummaryStats();
+
+    // Summary afetivo só se existir
+    if (hasAffectiveData()) updateSummaryStats();
 
     document.getElementById("loadingScreen")?.classList.add("hidden");
     document.getElementById("dashboardMain")?.classList.remove("hidden");
@@ -161,8 +210,11 @@ function initializeVideoPlayer() {
     const currentTime = Number(videoPlayer.currentTime || 0);
     setText("currentTime", formatTime(currentTime));
 
-    const currentState = findStateAtTime(currentTime);
-    updateCurrentStateDisplay(currentState);
+    // Só atualiza estado afetivo se a feature estiver efetivamente ativa (há dados)
+    if (hasAffectiveData()) {
+      const currentState = findStateAtTime(currentTime);
+      updateCurrentStateDisplay(currentState);
+    }
 
     requestChartsUpdate();
   });
@@ -178,7 +230,7 @@ function seekVideoTo(time) {
 }
 
 // ============================================================================
-// ESTADOS AFETIVOS
+// ESTADOS AFETIVOS (mantido, mas guardado por hasAffectiveData())
 // ============================================================================
 
 function findStateAtTime(time) {
@@ -191,6 +243,9 @@ function findStateAtTime(time) {
 }
 
 function updateCurrentStateDisplay(state) {
+  // Se o usuário quiser remover “interpretação”, simplesmente não atualize o DOM quando não há dados.
+  if (!hasAffectiveData()) return;
+
   const icons = { engagement: "😊", frustration: "😤", confusion: "🤔", neutral: "😐" };
   const names = { engagement: "Engajamento", frustration: "Frustração", confusion: "Confusão", neutral: "Neutro" };
 
@@ -252,23 +307,19 @@ function destroyAllCharts() {
 }
 
 // ============================================================================
-// TIMELINE
+// TIMELINE (afetivo) - só cria se hasAffectiveData()
 // ============================================================================
 
 function createTimelineChart() {
+  if (!hasAffectiveData()) return;
+
   const canvas = document.getElementById("timelineChart");
   if (!canvas) return;
 
   const ctx = canvas.getContext("2d");
   const windows = dashboardData?.affective_states?.windows;
 
-  if (!Array.isArray(windows) || windows.length === 0) {
-    ctx.font = "16px Arial";
-    ctx.fillStyle = "#999";
-    ctx.textAlign = "center";
-    ctx.fillText("Nenhum dado de estados afetivos disponível", canvas.width / 2, canvas.height / 2);
-    return;
-  }
+  if (!Array.isArray(windows) || windows.length === 0) return;
 
   const stateColors = {
     engagement: { bg: "rgba(16, 185, 129, 0.55)", border: "rgba(16, 185, 129, 1)" },
@@ -686,7 +737,10 @@ function buildDropdown(mountEl, auNums, onChange) {
 
 function initializeCharts() {
   destroyAllCharts();
+
+  // Timeline afetivo só se existir (senão some)
   createTimelineChart();
+
   createGeometryCharts();
 
   buildAndCreateAUGroupCharts({
@@ -728,7 +782,15 @@ function setupDownloadButtons() {
   if (pyafarBtn && links.pyafar_csv) pyafarBtn.onclick = () => (window.location.href = links.pyafar_csv);
 
   const statesBtn = document.getElementById("downloadStates");
-  if (statesBtn && links.states_csv) statesBtn.onclick = () => (window.location.href = links.states_csv);
+  if (statesBtn) {
+    if (links.states_csv && hasAffectiveData()) {
+      statesBtn.onclick = () => (window.location.href = links.states_csv);
+    } else {
+      statesBtn.disabled = true;
+      statesBtn.classList.add("opacity-50", "cursor-not-allowed");
+      // opcional: manter texto ou esconder via applyAffectiveVisibilityRules()
+    }
+  }
 
   const videoBtn = document.getElementById("downloadVideo");
   if (videoBtn) {
@@ -778,10 +840,12 @@ async function requestVideoRendering() {
 }
 
 // ============================================================================
-// SUMMARY
+// SUMMARY (afetivo) - só se hasAffectiveData()
 // ============================================================================
 
 function updateSummaryStats() {
+  if (!hasAffectiveData()) return;
+
   const windows = dashboardData?.affective_states?.windows;
   if (!Array.isArray(windows) || windows.length === 0) return;
 

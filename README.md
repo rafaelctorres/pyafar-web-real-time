@@ -31,7 +31,7 @@ Execute o script principal para inicializar o servidor web.
 Acesse a aplicação localmente via navegador para realizar uploads e análises.
 
 Observações
-Nesta versão, há inconsistências na interface e alguns botões podem estar quebrados.
+Nesta versão, há inconsistências na interface e alguns botões podem estar quebrados. Há aproximadamente 450mb de arquivos de vídeo e tabelas nas pastas Output e Upload, que registram o histórico de testes da aplicação feitos durante o desenvolvimento. Esses arquivos não são necessários à implementação.
 
 Contexto de desenvolvimento
-Desenvolvido por Rafael Torres e orientado por Gilvan Maia na Universidade Federal do Ceará em 2026
+Desenvolvido por Rafael Torres e orientado pelo prof. Gilvan Maia na Universidade Federal do Ceará em 2026

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyAFAR — Câmera em Tempo Real</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Estilos sincronizados com o Dashboard */
+    .au-bar-fill { transition: width 0.15s ease-out; }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    
+    #overlay { 
+      position: absolute; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      pointer-events: none; 
+    }
+
+    .fade-in { animation: fadeIn 0.5s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Estilo dos Selects para dar match com o Dashboard */
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.5rem center;
+      background-repeat: no-repeat;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+  <header class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold text-gray-900">PyAFAR — Câmera em Tempo Real</h1>
+        <p class="text-sm text-gray-600 mt-1">Detecção de Action Units frame a frame via GPU</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="fpsDisplay" class="text-sm font-mono bg-gray-100 text-gray-700 px-3 py-1 rounded-lg border border-gray-200">-- FPS</span>
+        <span id="statusBadge" class="text-xs px-3 py-1 rounded-full bg-gray-200 text-gray-600 font-medium uppercase tracking-wider">Aguardando</span>
+        <a href="/" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+          Voltar
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6 fade-in">
+
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-black rounded-lg shadow-md overflow-hidden relative border border-gray-200" style="aspect-ratio:16/9;">
+        <video id="video" autoplay muted playsinline class="w-full h-full object-contain"></video>
+        <canvas id="overlay"></canvas>
+        <canvas id="capture" class="hidden"></canvas>
+
+        <div id="noFaceOverlay" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-60 hidden">
+          <div class="bg-white px-6 py-3 rounded-full shadow-xl">
+             <p class="text-red-600 font-bold flex items-center gap-2">
+               <span class="text-xl">⚠️</span> Nenhuma face detectada
+             </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-md p-6 flex flex-wrap items-center gap-6">
+        <div class="flex gap-3">
+            <button id="startBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2.5 rounded-lg font-semibold transition-all shadow-sm">
+              Iniciar Câmera
+            </button>
+            <button id="stopBtn" class="bg-red-500 hover:bg-red-600 text-white px-8 py-2.5 rounded-lg font-semibold transition-all shadow-sm hidden">
+              Parar
+            </button>
+        </div>
+
+        <div class="flex items-center gap-4 ml-auto">
+          <div class="flex flex-col">
+            <label class="text-xs font-bold text-gray-500 uppercase mb-1">Modelo</label>
+            <select id="modelSelect" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="adults">Adults (Adultos)</option>
+              <option value="infants">Infants (Bebês)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col">
+            <label class="text-xs font-bold text-gray-500 uppercase mb-1">Skip frames</label>
+            <select id="skipSelect" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="1">1 (Máx. Precisão)</option>
+              <option value="2" selected>2 (Equilibrado)</option>
+              <option value="3">3 (Mais Rápido)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+
+      <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-blue-500">
+        <h2 class="text-sm font-bold text-gray-800 mb-4 uppercase tracking-widest flex items-center">
+          <span class="mr-2">📉</span> Ocorrência (0–1)
+        </h2>
+        <div id="occPanel" class="space-y-3">
+            </div>
+      </div>
+
+      <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-purple-500">
+        <h2 class="text-sm font-bold text-gray-800 mb-4 uppercase tracking-widest flex items-center">
+          <span class="mr-2">📈</span> Intensidade (0–5)
+        </h2>
+        <div id="intPanel" class="space-y-3">
+            </div>
+      </div>
+
+      <div class="bg-gray-100 rounded-lg p-4 text-xs text-gray-600 space-y-2 border border-gray-200">
+        <div class="flex justify-between items-center">
+          <span class="font-medium">Latência média</span>
+          <span id="latencyDisplay" class="font-mono text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded">-- ms</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span>Frames processados</span>
+          <span id="framesDisplay" class="font-mono text-gray-900 font-semibold">0</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span>Faces perdidas</span>
+          <span id="missedDisplay" class="font-mono text-red-600 font-semibold">0</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="mt-8 pb-8 text-center text-sm text-gray-500">
+    <p>Análise facial baseada no modelo FACS em tempo real.</p>
+  </footer>
+
+  <script>
+  // ============================================================
+  // CONFIG (Original)
+  // ============================================================
+  const OCC_AUS = [1,2,4,6,7,10,12,14,15,17,23,24];
+  const INT_AUS = [6,10,12,14,17];
+  const AU_LABELS = {
+    1:'AU1 - Levantar sobrancelha interna',
+    2:'AU2 - Levantar sobrancelha externa',
+    4:'AU4 - Franzir sobrancelhas',
+    6:'AU6 - Levantar bochecha',
+    7:'AU7 - Apertar pálpebras',
+    10:'AU10 - Levantar lábio superior',
+    12:'AU12 - Puxar canto da boca',
+    14:'AU14 - Covinhas',
+    15:'AU15 - Abaixar canto da boca',
+    17:'AU17 - Empurrar queixo',
+    23:'AU23 - Apertar lábios',
+    24:'AU24 - Pressionar lábios',
+  };
+
+  // ============================================================
+  // ESTADO (Original)
+  // ============================================================
+  let stream = null;
+  let running = false;
+  let frameCounter = 0;
+  let processedFrames = 0;
+  let missedFaces = 0;
+  let latencies = [];
+  let lastFrameTime = null;
+  let fpsTimes = [];
+
+  const video       = document.getElementById('video');
+  const capture     = document.getElementById('capture');
+  const overlay     = document.getElementById('overlay');
+  const ctx         = overlay.getContext('2d');
+  const startBtn    = document.getElementById('startBtn');
+  const stopBtn     = document.getElementById('stopBtn');
+  const noFaceDiv   = document.getElementById('noFaceOverlay');
+  const fpsDisplay  = document.getElementById('fpsDisplay');
+  const statusBadge = document.getElementById('statusBadge');
+  const latencyEl   = document.getElementById('latencyDisplay');
+  const framesEl    = document.getElementById('framesDisplay');
+  const missedEl    = document.getElementById('missedDisplay');
+
+  // ============================================================
+  // MONTAR PAINEIS AU (Atualizado com cores do Dashboard)
+  // ============================================================
+  function buildPanels() {
+    const occPanel = document.getElementById('occPanel');
+    const intPanel = document.getElementById('intPanel');
+
+    OCC_AUS.forEach(au => {
+      occPanel.insertAdjacentHTML('beforeend', `
+        <div title="${AU_LABELS[au] || 'AU'+au}">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-gray-600 font-medium">AU${au}</span>
+            <span id="occ-val-${au}" class="font-mono text-blue-600 font-bold">0.000</span>
+          </div>
+          <div class="bg-gray-100 rounded-full h-1.5 overflow-hidden">
+            <div id="occ-bar-${au}" class="au-bar-fill bg-blue-500 h-full rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+      `);
+    });
+
+    INT_AUS.forEach(au => {
+      intPanel.insertAdjacentHTML('beforeend', `
+        <div title="${AU_LABELS[au] || 'AU'+au}">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-gray-600 font-medium">AU${au}</span>
+            <span id="int-val-${au}" class="font-mono text-purple-600 font-bold">0</span>
+          </div>
+          <div class="bg-gray-100 rounded-full h-1.5 overflow-hidden">
+            <div id="int-bar-${au}" class="au-bar-fill bg-purple-500 h-full rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+      `);
+    });
+  }
+
+  // ============================================================
+  // ATUALIZAR PAINEL COM RESULTADO (Original)
+  // ============================================================
+  function updatePanels(result) {
+    if (!result.face_detected) {
+      noFaceDiv.classList.remove('hidden');
+      missedFaces++;
+      missedEl.textContent = missedFaces;
+      return;
+    }
+    noFaceDiv.classList.add('hidden');
+
+    const occ = result.occ || {};
+    const int_ = result.int || {};
+
+    OCC_AUS.forEach(au => {
+      const key = `au_${au}`;
+      const val = occ[key] ?? 0;
+      const pct = Math.min(100, val * 100).toFixed(1);
+      const el = document.getElementById(`occ-val-${au}`);
+      const bar = document.getElementById(`occ-bar-${au}`);
+      if (el) el.textContent = val.toFixed(3);
+      if (bar) bar.style.width = pct + '%';
+    });
+
+    INT_AUS.forEach(au => {
+      const key = `au_${au}`;
+      const val = int_[key] ?? 0;
+      const pct = Math.min(100, (val / 5) * 100).toFixed(1);
+      const el = document.getElementById(`int-val-${au}`);
+      const bar = document.getElementById(`int-bar-${au}`);
+      if (el) el.textContent = val;
+      if (bar) bar.style.width = pct + '%';
+    });
+  }
+
+  // ============================================================
+  // CAPTURAR E ENVIAR FRAME (Original)
+  // ============================================================
+  async function sendFrame() {
+    if (!running) return;
+
+    const skip = parseInt(document.getElementById('skipSelect').value);
+    frameCounter++;
+
+    const now = performance.now();
+    fpsTimes.push(now);
+    fpsTimes = fpsTimes.filter(t => now - t < 1000);
+    fpsDisplay.textContent = fpsTimes.length + ' FPS';
+
+    if (frameCounter % skip !== 0) {
+      requestAnimationFrame(sendFrame);
+      return;
+    }
+
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    if (!w || !h) { requestAnimationFrame(sendFrame); return; }
+
+    capture.width  = w;
+    capture.height = h;
+    overlay.width  = w;
+    overlay.height = h;
+
+    const capCtx = capture.getContext('2d');
+    capCtx.drawImage(video, 0, 0, w, h);
+
+    const b64 = capture.toDataURL('image/jpeg', 0.7);
+    const model = document.getElementById('modelSelect').value;
+
+    const t0 = performance.now();
+    try {
+      const resp = await fetch('/api/camera/frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frame: b64, model }),
+      });
+
+      const result = await resp.json();
+      const latency = performance.now() - t0;
+
+      latencies.push(latency);
+      if (latencies.length > 30) latencies.shift();
+      const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+      latencyEl.textContent = avg.toFixed(0) + ' ms';
+
+      processedFrames++;
+      framesEl.textContent = processedFrames;
+
+      updatePanels(result);
+
+    } catch (err) {
+      console.error('Erro ao enviar frame:', err);
+    }
+
+    if (running) requestAnimationFrame(sendFrame);
+  }
+
+  // ============================================================
+  // INICIAR / PARAR CÂMERA (Original + Estilos Dinâmicos)
+  // ============================================================
+  startBtn.addEventListener('click', async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+
+      running = true;
+      startBtn.classList.add('hidden');
+      stopBtn.classList.remove('hidden');
+      statusBadge.textContent = 'Processando';
+      statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-green-100 text-green-700 font-bold pulse border border-green-200';
+
+      requestAnimationFrame(sendFrame);
+
+    } catch (err) {
+      alert('Não foi possível acessar a câmera: ' + err.message);
+    }
+  });
+
+  stopBtn.addEventListener('click', () => {
+    running = false;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+    startBtn.classList.remove('hidden');
+    stopBtn.classList.add('hidden');
+    statusBadge.textContent = 'Parado';
+    statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-gray-200 text-gray-600 font-medium uppercase tracking-wider';
+    noFaceDiv.classList.add('hidden');
+  });
+
+  buildPanels();
+  </script>
+</body>
+</html>

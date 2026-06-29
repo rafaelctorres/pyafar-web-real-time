@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel PyAFAR - Dashboard Interativo</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .hidden { display: none !important; }
+
+    .loading-spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3b82f6;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .fade-in { animation: fadeIn 0.5s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+
+<body class="bg-gray-50">
+  <div id="loadingScreen" class="min-h-screen flex items-center justify-center">
+    <div class="text-center">
+      <div class="loading-spinner mb-4"></div>
+      <p class="text-gray-600 font-semibold">Carregando dados do painel...</p>
+    </div>
+  </div>
+
+  <div id="errorScreen" class="hidden min-h-screen flex items-center justify-center">
+    <div class="max-w-md bg-white rounded-lg shadow-lg p-8 text-center">
+      <div class="text-6xl mb-4">❌</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Erro ao Carregar</h2>
+      <p id="errorMessage" class="text-gray-600 mb-6"></p>
+      <button onclick="window.location.href='/'"
+        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+        Voltar ao Início
+      </button>
+    </div>
+  </div>
+
+  <main id="dashboardMain" class="hidden fade-in">
+    <header class="bg-white shadow-sm border-b border-gray-200">
+      <div class="max-w-7xl mx-auto px-4 py-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Painel PyAFAR</h1>
+            <p class="text-sm text-gray-600 mt-1">
+              Visualização interativa de AUs (ocorrência e intensidade) e geometria facial.
+            </p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button onclick="openGlossary()" 
+                    class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-sm font-medium flex items-center"
+                    title="Glossário de termos">
+                <span class="mr-1">❓</span> Ajuda
+            </button>
+            <button onclick="window.location.href='/'"
+              class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg text-sm font-medium">
+              Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-screen-2xl mx-auto px-4 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+
+          <section class="bg-white rounded-lg shadow-md p-6" id="geomSection">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-semibold flex items-center">
+                <span class="mr-2">📐</span> Dados geométricos e de posição
+              </h2>
+            </div>
+
+            <div id="geomChartsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="border rounded-lg p-3 md:col-span-2">
+                <h3 class="text-sm font-medium text-gray-700 mb-2">Pitch / Yaw / Roll</h3>
+                <div style="height: 160px"><canvas id="chartHeadPose"></canvas></div>
+              </div>
+
+              <div class="border rounded-lg p-3">
+                <h3 class="text-sm font-medium text-gray-700 mb-2">Mouth Aspect Ratio</h3>
+                <div style="height: 160px"><canvas id="chartMouthAR"></canvas></div>
+              </div>
+
+              <div class="border rounded-lg p-3">
+                <h3 class="text-sm font-medium text-gray-700 mb-2">Eye Aspect Ratio</h3>
+                <div style="height: 160px"><canvas id="chartEyeAR"></canvas></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-lg shadow-md p-6" id="auOccSection">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-semibold flex items-center">
+                <span class="mr-2">📉</span> Probabilidade de Ocorrência de AUs
+              </h2>
+              <div id="auOccFilterMount" class="flex items-center"></div>
+            </div>
+
+            <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs">
+              Escala (com buffer): -0.05 a 1.05.
+            </div>
+
+            <div id="auOccChartsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </section>
+
+          <section class="bg-white rounded-lg shadow-md p-6" id="auIntSection">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-semibold flex items-center">
+                <span class="mr-2">📈</span> Intensidade Detectada de AUs
+              </h2>
+              <div id="auIntFilterMount" class="flex items-center"></div>
+            </div>
+
+            <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs">
+              Escala (com buffer): -0.25 a 5.25.
+            </div>
+
+            <div id="auIntChartsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </section>
+        </div>
+
+        <div class="lg:col-span-1 space-y-6">
+          <section class="bg-white rounded-lg shadow-md p-4 sticky top-4">
+            <h2 class="text-lg font-semibold mb-3 flex items-center">
+              <span class="mr-2">🎥</span> Vídeo
+            </h2>
+
+            <div class="relative bg-black rounded-lg overflow-hidden mb-3">
+              <video id="videoPlayer"
+                     class="w-full rounded-lg"
+                     style="max-height: 400px; object-fit: contain;"
+                     controls>
+                <source id="videoSource" type="video/mp4" />
+                Seu navegador não suporta vídeo.
+              </video>
+            </div>
+
+            <div class="bg-gray-50 rounded-lg p-3 mb-3">
+              <label class="flex items-center text-sm font-medium text-gray-700 mb-2 cursor-pointer">
+                <input type="checkbox" id="syncCharts" checked class="mr-2 w-4 h-4" />
+                Sincronizar linha nos gráficos
+              </label>
+
+              <div class="flex items-center justify-between text-xs text-gray-600">
+                <span><span id="currentTime" class="font-mono font-semibold">00:00</span></span>
+                <span>/</span>
+                <span><span id="totalDuration" class="font-mono font-semibold">00:00</span></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-lg shadow-md p-4">
+            <h2 class="text-lg font-semibold mb-3 flex items-center">
+              <span class="mr-2">📦</span> Exportar
+            </h2>
+
+            <div class="space-y-2">
+              <button id="downloadPyAFAR"
+                class="w-full bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 text-sm font-medium transition-colors flex items-center justify-center">
+                <span class="mr-2">📊</span> CSV PyAFAR
+              </button>
+
+              <button id="downloadVideo"
+                class="hidden w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 text-sm font-medium transition-colors flex items-center justify-center">
+                <span class="mr-2">🎬</span> Baixar Vídeo Renderizado
+              </button>
+
+              <button id="requestRender"
+                class="w-full bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors">
+                Gerar Vídeo
+              </button>
+
+              <button id="downloadStates"
+                class="hidden w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 text-sm font-medium transition-colors flex items-center justify-center"
+                data-requires-affect="true">
+                <span class="mr-2">🧠</span> Baixar Estados Afetivos
+              </button>
+            </div>
+
+            <button onclick="location.href='/'"
+              class="w-full mt-3 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 text-sm font-medium transition-colors">
+              Novo Vídeo
+            </button>
+          </section>
+        </div>
+      </div>
+
+      <footer class="mt-8 pb-8 text-center text-sm text-gray-500">
+        <p>PyAFAR Dashboard - Painel Interativo</p>
+      </footer>
+    </div>
+  </main>
+
+  <div id="glossaryModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold text-gray-900">📚 Glossário</h3>
+            <button onclick="closeGlossary()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+        </div>
+        <dl class="space-y-3 text-sm">
+            <div>
+                <dt class="font-semibold text-gray-800">Action Units (AUs)</dt>
+                <dd class="text-gray-600">Movimentos específicos dos músculos faciais, catalogados pelo sistema FACS</dd>
+            </div>
+            <div>
+                <dt class="font-semibold text-gray-800">CSV</dt>
+                <dd class="text-gray-600">Arquivo de planilha que pode ser aberto no Excel ou LibreOffice</dd>
+            </div>
+            <div>
+                <dt class="font-semibold text-gray-800">Frame</dt>
+                <dd class="text-gray-600">Cada imagem individual que compõe o vídeo</dd>
+            </div>
+            <div>
+                <dt class="font-semibold text-gray-800">Ocorrência (Occ)</dt>
+                <dd class="text-gray-600">Probabilidade de uma AU estar presente (0 a 1)</dd>
+            </div>
+            <div>
+                <dt class="font-semibold text-gray-800">Intensidade (Int)</dt>
+                <dd class="text-gray-600">Força de ativação de uma AU (escala 0 a 5)</dd>
+            </div>
+            <div>
+                <dt class="font-semibold text-gray-800">PyAFAR</dt>
+                <dd class="text-gray-600">Sistema automático de detecção de movimentos faciais</dd>
+            </div>
+        </dl>
+    </div>
+  </div>
+
+  <script>
+    // Correção para IDE: Envolvemos o código Jinja em aspas para que a IDE veja como String,
+    // mas comparamos com "true" para obter o Booleano correto em tempo de execução.
+    window.APP_CONFIG = {
+        affectDetectionEnabled: "{{ 'true' if config.ENABLE_AFFECT_DETECTION else 'false' }}" === "true"
+    };
+  </script>
+  <script src="{{ url_for('pages.static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

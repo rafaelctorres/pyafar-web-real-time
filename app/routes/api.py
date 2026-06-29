@@ -15,11 +15,15 @@ Endpoints:
     GET  /api/download/<file>- Download de arquivo
     GET  /api/video/<file>   - Stream de vídeo
 """
-
+from flask import jsonify
+from app.utils.analyze_performance import PerformanceAnalyzer
 import logging
 import re
 import time
 import threading
+import base64
+import cv2
+import numpy as np
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -43,6 +47,8 @@ logger = logging.getLogger(__name__)
 api_bp = Blueprint("api", __name__)
 
 
+
+
 # =============================================================================
 # HEALTH CHECK
 # =============================================================================
@@ -57,10 +63,15 @@ def health():
     """
     return jsonify({
         "status": "ok",
-        "message": "PyAFAR Web App - Interactive Dashboard",
+        "message": "PyAFAR Web App",
         "timestamp": datetime.now().isoformat(),
         "version": "3.5.0",
         "affect_detection_enabled": bool(Config.ENABLE_AFFECT_DETECTION),
+        "features": {
+            "affect_detection": bool(Config.ENABLE_AFFECT_DETECTION),
+            "video_rendering": True,
+            "quick_upload": bool(Config.ENABLE_AFFECT_DETECTION)
+        }
     }), 200
 
 
@@ -559,3 +570,66 @@ def stream_video(filename: str):
     except Exception as e:
         logger.error("Erro no streaming: %s", e)
         return jsonify({"error": str(e)}), 500
+    
+
+@api_bp.route("/camera/frame", methods=["POST"])
+def camera_frame():
+    """Processa um frame da câmera e retorna os AUs detectados.
+ 
+    Body JSON:
+        frame: string base64 de imagem JPEG capturada pelo browser.
+        model: 'adults' ou 'infants' (default: 'adults').
+ 
+    Returns:
+        JSON com AUs de ocorrência e intensidade, ou erro se sem face.
+    """
+    try:
+        data = request.get_json(force=True)
+        if not data or "frame" not in data:
+            return jsonify({"error": "frame ausente"}), 400
+ 
+        model_type = data.get("model", "adults")
+ 
+        # Decodificar base64 → numpy BGR
+        b64 = data["frame"]
+        if "," in b64:          # remove prefixo "data:image/jpeg;base64,"
+            b64 = b64.split(",", 1)[1]
+ 
+        img_bytes = base64.b64decode(b64)
+        img_array = np.frombuffer(img_bytes, dtype=np.uint8)
+        frame = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+ 
+        if frame is None:
+            return jsonify({"error": "frame inválido"}), 400
+ 
+        # Processar via pipeline ONNX
+        from ..adapters.pyafar_adapter import process_camera_frame
+        result = process_camera_frame(frame, model_type)
+ 
+        return jsonify(result), 200
+ 
+    except Exception as e:
+        logger.error("Erro no processamento de frame: %s", e)
+        return jsonify({"error": str(e)}), 500
+ 
+
+@api_bp.route('/api/performance/summary')
+def get_performance_summary():
+    """Endpoint para obter resumo de performance"""
+    analyzer = PerformanceAnalyzer()
+    try:
+        summary = analyzer.get_summary()
+        return jsonify(summary)
+    except FileNotFoundError:
+        return jsonify({'error': 'Nenhum log de performance encontrado'}), 404
+
+@api_bp.route('/api/performance/logs')
+def get_performance_logs():
+    """Endpoint para obter logs completos"""
+    analyzer = PerformanceAnalyzer()
+    try:
+        logs = analyzer.load_logs()
+        return jsonify(logs)
+    except FileNotFoundError:
+        return jsonify({'error': 'Nenhum log de performance encontrado'}), 404
+    

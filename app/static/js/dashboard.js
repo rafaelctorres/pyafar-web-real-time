@@ -1,15 +1,7 @@
 /**
- * dashboard.js v3.4 (patched to hide affect detection UI)
+ * dashboard.js v3.5
  * Dashboard PyAFAR (Adults/Infants)
- *
- * - 3 grupos:
- *   (1) Geometria: Pitch/Yaw/Roll, Mouth AR, Eye AR
- *   (2) Probabilidade de Ocorrência de AUs (Occ_au_X)
- *   (3) Intensidade de AUs (Int_au_X)
- *
- * - Dropdown por grupo (occ e int), com "Selecionar todas"
- * - Linha vertical sincronizada com o vídeo em todos os charts
- * - Clique em qualquer chart/timeline navega o vídeo
+ * Com lógica condicional para Affect Detection e Glossário
  */
 
 /* global Chart */
@@ -17,6 +9,9 @@
 // ============================================================================
 // ESTADO GLOBAL
 // ============================================================================
+
+// Flag global 
+const affectDetectionEnabled = window.APP_CONFIG?.affectDetectionEnabled ?? false;
 
 let dashboardData = null;
 let videoPlayer = null;
@@ -34,10 +29,33 @@ const charts = {
 };
 
 // ============================================================================
+// GLOSSÁRIO (Modal)
+// ============================================================================
+
+// Funções para abrir e fechar o modal de glossário 
+function openGlossary() {
+    const modal = document.getElementById('glossaryModal');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeGlossary() {
+    const modal = document.getElementById('glossaryModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+// Fechar modal ao clicar fora
+document.addEventListener('click', (e) => {
+    const modal = document.getElementById('glossaryModal');
+    if (e.target === modal) closeGlossary();
+});
+
+// ============================================================================
 // FEATURE CHECK (AFFECT)
 // ============================================================================
 
 function hasAffectiveData() {
+  // Verifica tanto a flag global quanto a presença real dos dados
+  if (!affectDetectionEnabled) return false;
   const windows = dashboardData?.affective_states?.windows;
   return Array.isArray(windows) && windows.length > 0;
 }
@@ -55,7 +73,7 @@ function disableEl(id) {
 }
 
 function applyAffectiveVisibilityRules() {
-  // Se não houver dados afetivos, esconda/neutralize os elementos do painel afetivo.
+  // Se não houver dados afetivos (ou flag desligada), esconda elementos do painel.
   if (hasAffectiveData()) return;
 
   // IDs mais comuns (se algum não existir, ok)
@@ -73,8 +91,11 @@ function applyAffectiveVisibilityRules() {
   // Timeline (canvas)
   hideEl("timelineChart");
 
-  // Botão de download do CSV de estados (se existir)
-  disableEl("downloadStates");
+  // Ocultar botão de download de estados (em vez de desabilitar) 
+  const downloadStatesBtn = document.getElementById('downloadStates');
+  if (downloadStatesBtn) {
+      downloadStatesBtn.classList.add('hidden');
+  }
 }
 
 // ============================================================================
@@ -173,7 +194,7 @@ async function loadDashboardData(jobId) {
 
     dashboardData = await response.json();
 
-    // Aplique regras de visibilidade do painel afetivo assim que os dados chegarem
+    // Aplique regras de visibilidade do painel afetivo
     applyAffectiveVisibilityRules();
 
     initializeVideoPlayer();
@@ -243,7 +264,6 @@ function findStateAtTime(time) {
 }
 
 function updateCurrentStateDisplay(state) {
-  // Se o usuário quiser remover “interpretação”, simplesmente não atualize o DOM quando não há dados.
   if (!hasAffectiveData()) return;
 
   const icons = { engagement: "😊", frustration: "😤", confusion: "🤔", neutral: "😐" };
@@ -781,25 +801,25 @@ function setupDownloadButtons() {
   const pyafarBtn = document.getElementById("downloadPyAFAR");
   if (pyafarBtn && links.pyafar_csv) pyafarBtn.onclick = () => (window.location.href = links.pyafar_csv);
 
+  // Botão de download de estados - verifica flag 
   const statesBtn = document.getElementById("downloadStates");
   if (statesBtn) {
-    if (links.states_csv && hasAffectiveData()) {
+    if (hasAffectiveData() && links.states_csv) {
+      statesBtn.classList.remove('hidden');
       statesBtn.onclick = () => (window.location.href = links.states_csv);
     } else {
-      statesBtn.disabled = true;
-      statesBtn.classList.add("opacity-50", "cursor-not-allowed");
-      // opcional: manter texto ou esconder via applyAffectiveVisibilityRules()
+      statesBtn.classList.add('hidden');
     }
   }
 
+  // Botão de download de vídeo - esconde se não tiver vídeo (em vez de desabilitar) 
   const videoBtn = document.getElementById("downloadVideo");
   if (videoBtn) {
     if (links.video && dashboardData.video_rendering_completed) {
+      videoBtn.classList.remove('hidden');
       videoBtn.onclick = () => (window.location.href = links.video);
     } else {
-      videoBtn.disabled = true;
-      videoBtn.textContent = "⏳ Vídeo não disponível";
-      videoBtn.classList.add("opacity-50", "cursor-not-allowed");
+      videoBtn.classList.add('hidden');
     }
   }
 

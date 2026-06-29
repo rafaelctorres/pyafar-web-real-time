@@ -1,0 +1,254 @@
+[
+  {
+    "component": "pyafar",
+    "function": "_extract_adult",
+    "timestamp": "2026-01-26T13:32:49.870099",
+    "execution_time_seconds": 375.346,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 5831
+    },
+    "cpu": {
+      "avg_percent": 421.51,
+      "max_percent": 3958.3,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 584.39,
+      "end_mb": 1050.41,
+      "delta_mb": 466.02,
+      "peak_mb": 1850.56
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult",
+    "timestamp": "2026-03-21T13:26:47.340138",
+    "execution_time_seconds": 313.875,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 4618
+    },
+    "cpu": {
+      "avg_percent": 319.49,
+      "max_percent": 2916.7,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 584.24,
+      "end_mb": 1044.32,
+      "delta_mb": 460.08,
+      "peak_mb": 2126.34
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult",
+    "timestamp": "2026-03-21T13:40:59.552666",
+    "execution_time_seconds": 668.237,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 10018
+    },
+    "cpu": {
+      "avg_percent": 587.33,
+      "max_percent": 4166.7,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 1051.25,
+      "end_mb": 1422.4,
+      "delta_mb": 371.14,
+      "peak_mb": 2098.52
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-09T22:39:02.773838",
+    "execution_time_seconds": 47.936,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 209
+    },
+    "cpu": {
+      "avg_percent": 143.25,
+      "max_percent": 1182.1,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 1038.96,
+      "end_mb": 2319.75,
+      "delta_mb": 1280.79,
+      "peak_mb": 2343.88
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-09T22:51:22.289396",
+    "execution_time_seconds": 15.319,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 242
+    },
+    "cpu": {
+      "avg_percent": 190.85,
+      "max_percent": 1884.3,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 1041.03,
+      "end_mb": 2273.92,
+      "delta_mb": 1232.89,
+      "peak_mb": 2345.71
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "extract_pyafar",
+    "timestamp": "2026-04-11T13:48:42.512468",
+    "execution_time_seconds": -36.622,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 60
+    },
+    "cpu": {
+      "avg_percent": 124.25,
+      "max_percent": 1687.7,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 1014.69,
+      "end_mb": 1742.2,
+      "delta_mb": 727.51,
+      "peak_mb": 1741.89
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T11:59:05.364090",
+    "execution_time_seconds": 30.021,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 498
+    },
+    "cpu": {
+      "avg_percent": 134.99,
+      "max_percent": 2264.6,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 965.57,
+      "end_mb": 1716.94,
+      "delta_mb": 751.37,
+      "peak_mb": 1717.1
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T12:04:52.839657",
+    "execution_time_seconds": 57.38,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 222
+    },
+    "cpu": {
+      "avg_percent": 172.69,
+      "max_percent": 1526.8,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 991.11,
+      "end_mb": 2201.03,
+      "delta_mb": 1209.92,
+      "peak_mb": 2272.8
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T12:17:49.780484",
+    "execution_time_seconds": 13.144,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 223
+    },
+    "cpu": {
+      "avg_percent": 197.9,
+      "max_percent": 2108.4,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 981.4,
+      "end_mb": 2189.91,
+      "delta_mb": 1208.5,
+      "peak_mb": 2261.54
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T12:25:38.230295",
+    "execution_time_seconds": 10.456,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 178
+    },
+    "cpu": {
+      "avg_percent": 215.93,
+      "max_percent": 1977.3,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 936.04,
+      "end_mb": 2150.74,
+      "delta_mb": 1214.7,
+      "peak_mb": 2233.05
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T12:28:35.597233",
+    "execution_time_seconds": 10.079,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 172
+    },
+    "cpu": {
+      "avg_percent": 195.96,
+      "max_percent": 1988.3,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 995.55,
+      "end_mb": 2211.62,
+      "delta_mb": 1216.07,
+      "peak_mb": 2293.72
+    }
+  },
+  {
+    "component": "pyafar",
+    "function": "_extract_adult_onnx",
+    "timestamp": "2026-04-12T12:31:01.744808",
+    "execution_time_seconds": 17.891,
+    "system_info": {
+      "cpu_cores": 20,
+      "samples_collected": 322
+    },
+    "cpu": {
+      "avg_percent": 161.7,
+      "max_percent": 384.9,
+      "min_percent": 0.0
+    },
+    "memory": {
+      "start_mb": 2213.65,
+      "end_mb": 2252.39,
+      "delta_mb": 38.73,
+      "peak_mb": 2252.71
+    }
+  }
+]

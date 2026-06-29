@@ -1,9 +1,0 @@
-frame_start,frame_end,time_start,time_end,frustration_score,confusion_score,engagement_score,dominant_state
-0,30,0.0,1.0,0.0,0.0,0.0,neutral
-15,45,0.5,1.5,0.0,0.0,0.006666666666666666,neutral
-30,60,1.0,2.0,0.0,0.0,0.006666666666666666,neutral
-45,75,1.5,2.5,0.0,0.0,0.0,neutral
-60,90,2.0,3.0,0.0,0.0,0.0,neutral
-75,105,2.5,3.5,0.0,1.3128251574075358,0.0,confusion
-90,120,3.0,4.0,0.8757015896209701,1.5287297722195896,0.0,confusion
-105,135,3.5,4.5,1.1740165635564548,0.0,0.0,frustration

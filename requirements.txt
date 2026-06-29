@@ -2,8 +2,15 @@
 # PyAFAR Web Application - Dependências
 # ============================================================================
 # Instalar: pip install -r requirements.txt
-# 
-# Nota: PyAFAR deve ser instalado separadamente via Conda.
+#
+# ATENÇÃO — ordem de instalação recomendada:
+#   1. pip install -r requirements.txt
+#   2. pip install onnxruntime-gpu          (substitui onnxruntime CPU)
+#   3. pip install dlib                     (pode exigir cmake; ver nota abaixo)
+#
+# Nota sobre PyAFAR: deve ser instalado separadamente via Conda.
+# Nota sobre CUDA: onnxruntime-gpu exige CUDA 11.8+ e cuDNN 8.x instalados.
+#   Verifique compatibilidade em: https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html
 # ============================================================================
 
 # ----------------------------------------------------------------------------
@@ -27,7 +34,36 @@ opencv-python>=4.8.1.78
 matplotlib>=3.8.2
 
 # ----------------------------------------------------------------------------
-# Machine Learning (para PyAFAR)
+# ONNX Runtime com suporte a GPU (CUDAExecutionProvider)
+# ----------------------------------------------------------------------------
+# Substitui PyAFAR/TensorFlow para inferência de Action Units.
+# IMPORTANTE: instalar onnxruntime-gpu, NÃO onnxruntime (versão CPU-only).
+# As duas versões são mutuamente exclusivas — desinstale a CPU antes:
+#   pip uninstall onnxruntime
+#   pip install onnxruntime-gpu
+onnxruntime-gpu>=1.17.0
+
+# ----------------------------------------------------------------------------
+# MediaPipe — detecção de landmarks faciais (etapa 1 do pipeline)
+# ----------------------------------------------------------------------------
+mediapipe>=0.10.0
+
+# ----------------------------------------------------------------------------
+# dlib — alinhamento facial get_face_chip (etapa 2 do pipeline)
+# ----------------------------------------------------------------------------
+# Instalação simples (Windows com wheels pré-compilados):
+#   pip install dlib
+#
+# Se falhar (Linux/Mac sem wheels), instalar via conda:
+#   conda install -c conda-forge dlib
+#
+# Ou compilar da fonte (requer cmake e build-tools):
+#   pip install cmake
+#   pip install dlib
+dlib>=19.24.0
+
+# ----------------------------------------------------------------------------
+# Machine Learning (para PyAFAR — mantido para compatibilidade)
 # ----------------------------------------------------------------------------
 # Nota: torch e torchvision são instalados via Conda com PyAFAR
 # torch>=2.0.1

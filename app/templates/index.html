@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PyAFAR - Sistema de Extração e Visualização de Action Units e Análise Afetiva</title>
+    <title>PyAFAR - Sistema de Extração e Visualização de Action Units</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .hidden { display: none !important; }
@@ -47,23 +47,119 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* Tooltip styles */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 220px;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .tooltip .tooltiptext::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1f2937 transparent transparent transparent;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-modal:hover,
+        .close-modal:focus {
+            color: #000;
+        }
     </style>
 </head>
+<script>
+    // REINSERÇÃO NECESSÁRIA PARA FUNCIONAMENTO DA FLAG
+    window.APP_CONFIG = {
+        affectDetectionEnabled: "{{ 'true' if config.ENABLE_AFFECT_DETECTION else 'false' }}" === "true"
+    };
+</script>
 <body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
 
-    <!-- Header -->
     <header class="bg-white shadow-sm border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 py-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-3xl font-bold text-gray-900">PyAFAR Web App</h1>
-                    <p class="text-sm text-gray-600 mt-1">Sistema de Detecção Automática de Action Units e Análise Afetiva</p>
+                    <h1 class="text-3xl font-bold text-gray-900">Ferramenta de Extração e Visualização de Action Units</h1>
+                    <p class="text-sm text-gray-600 mt-1">Desenvolvida como parte do TCC em Sistemas e Mídias Digitais - UFC</p>
                 </div>
-                <div class="text-right">
-                    <span class="inline-block bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">
-                        v3.1
-                    </span>
-                    <p class="text-xs text-gray-500 mt-1">Suporte aos módulos Adult & Infant do PyAFAR</p>
+                <div class="text-right flex items-center gap-3">
+                    <button onclick="openGlossary()" 
+                            class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2">
+                        <span class="text-lg">📚</span>
+                        Glossário
+                    </button>
+                    <div>
+                        <span class="inline-block bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full">
+                            v2.0
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -71,9 +167,6 @@
 
    <main class="max-w-4xl mx-auto px-4 py-8">
 
-    <!-- ===================================================================== -->
-    <!-- SEÇÃO 1: UPLOAD DE VÍDEO (COM ABAS) -->
-    <!-- ===================================================================== -->
     <div id="uploadSection" class="fade-in">
         <div class="bg-white rounded-xl shadow-lg p-8">
             <div class="text-center mb-8">
@@ -86,7 +179,6 @@
                 </p>
             </div>
 
-            <!-- Abas -->
             <div class="flex border-b border-gray-200 mb-6">
                 <button id="tabFullProcess" 
                         onclick="switchUploadMode('full')"
@@ -100,9 +192,7 @@
                 </button>
             </div>
 
-            <!-- ========== MODO 1: PROCESSAMENTO COMPLETO ========== -->
             <div id="fullProcessMode">
-                <!-- Área de Drop de Vídeo -->
                 <div id="videoDropZone" 
                      class="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all">
                     <div class="text-6xl mb-4">📁</div>
@@ -115,15 +205,19 @@
                     <input type="file" id="videoInput" accept="video/*" class="hidden">
                 </div>
 
-                <!-- Info do arquivo selecionado -->
                 <div id="videoInfo" class="hidden mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <p class="text-sm text-green-800">
-                        <span class="font-semibold">Vídeo:</span>
-                        <span id="videoName" class="ml-2 font-mono"></span>
-                    </p>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-green-800">
+                                <span class="font-semibold">✓ Vídeo:</span>
+                                <span id="videoName" class="ml-2 font-mono"></span>
+                            </p>
+                            <p id="videoValidation" class="text-xs text-green-600 mt-1"></p>
+                        </div>
+                        <span class="text-2xl">✓</span>
+                    </div>
                 </div>
 
-                <!-- Seleção de Modelo -->
                 <div class="mt-6 p-6 bg-gray-50 rounded-lg">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Selecione o Modelo</h3>
                     <div class="space-y-3">
@@ -131,7 +225,7 @@
                             <input type="radio" name="modelType" value="adults" checked class="w-5 h-5 text-blue-600">
                             <div class="ml-3">
                                 <span class="font-semibold text-gray-900">Adults</span>
-                                <p class="text-sm text-gray-600">Para vídeos de adultos (padrão)</p>
+                                <p class="text-sm text-gray-600">Para vídeos de adultos</p>
                             </div>
                         </label>
                         <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition-all">
@@ -144,33 +238,34 @@
                     </div>
                 </div>
 
-                <!-- Botão de Upload -->
                 <button id="uploadBtn" 
                         disabled
                         class="w-full mt-6 bg-blue-600 text-white py-4 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">
-                    🚀 Iniciar Processamento Completo
+                    🚀 Iniciar Análise
                 </button>
 
                 <div class="mt-4 text-xs text-gray-500 space-y-1">
-                    <p>ℹ️ O processamento completo inclui:</p>
+                    <p>ℹ️ O processamento inclui:</p>
                     <ul class="ml-6 list-disc space-y-1">
-                        <li>Extração automática de Action Units via PyAFAR (~2-5 min)</li>
-                        <li>Análise de estados afetivo-cognitivos (~30s)</li>
-                        <li>Geração de CSVs e acesso ao dashboard</li>
+                        <li>Extração automática de 
+                            <span class="tooltip font-semibold">Action Units
+                                <span class="tooltiptext">Movimentos específicos dos músculos faciais codificados pelo sistema FACS</span>
+                            </span> 
+                            via PyAFAR (~2-5 min)
+                        </li>
+                        <li>Geração de CSV e acesso ao Painel Interativo</li>
                     </ul>
                 </div>
             </div>
 
-            <!-- ========== MODO 2: UPLOAD RÁPIDO ========== -->
             <div id="quickUploadMode" class="hidden">
                 <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <p class="text-sm text-blue-800">
                         <span class="font-semibold">💡 Upload Rápido:</span> 
-                        Use esta opção se você já tem o CSV do PyAFAR. Apenas a análise afetiva será executada (~30s).
+                        Use esta opção se você já tem o CSV gerado pelo PyAFAR a partir do seu vídeo.
                     </p>
                 </div>
 
-                <!-- Upload CSV -->
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         1. CSV do PyAFAR <span class="text-red-500">*</span>
@@ -186,15 +281,15 @@
                         </p>
                         <input type="file" id="csvInput" accept=".csv" class="hidden">
                     </div>
-                    <div id="csvInfo" class="hidden mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div id="csvInfo" class="hidden mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg flex justify-between items-center">
                         <p class="text-xs text-purple-800">
                             <span class="font-semibold">CSV:</span>
                             <span id="csvName" class="ml-2 font-mono"></span>
                         </p>
+                        <span class="text-purple-600">✓</span>
                     </div>
                 </div>
 
-                <!-- Upload Vídeo -->
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         2. Vídeo Original <span class="text-red-500">*</span>
@@ -210,292 +305,344 @@
                         </p>
                         <input type="file" id="videoInputQuick" accept="video/*" class="hidden">
                     </div>
-                    <div id="videoInfoQuick" class="hidden mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div id="videoInfoQuick" class="hidden mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg flex justify-between items-center">
                         <p class="text-xs text-purple-800">
                             <span class="font-semibold">Vídeo:</span>
                             <span id="videoNameQuick" class="ml-2 font-mono"></span>
                         </p>
+                        <span class="text-purple-600">✓</span>
                     </div>
                 </div>
 
-                <!-- Botão de Upload Rápido -->
                 <button id="quickUploadBtn" 
                         disabled
                         class="w-full mt-6 bg-purple-600 text-white py-4 px-6 rounded-lg font-semibold text-lg hover:bg-purple-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">
-                    ⚡ Processar Análise Afetiva (Rápido)
+                    ⚡ Prosseguir para a Visualização
                 </button>
 
-                <div class="mt-4 text-xs text-gray-500">
-                    <p class="font-semibold mb-1">⏱️ Tempo estimado: ~30 segundos</p>
-                    <p>Apenas a análise de estados afetivos será executada.</p>
+                <div class="mt-4 text-xs text-gray-500 space-y-1">
+                    <p class="font-semibold mb-1">⏱️ Sem processamentos longos </p>
                 </div>
             </div>
-
         </div>
     </div>
- 
 
-        <!-- ===================================================================== -->
-        <!-- SEÇÃO 2: PROCESSAMENTO -->
-        <!-- ===================================================================== -->
-        <div id="processingSection" class="hidden fade-in">
-            <div class="bg-white rounded-xl shadow-lg p-8">
-                <div class="text-center mb-8">
-                    <div class="spinner mx-auto mb-4"></div>
-                    <h2 class="text-2xl font-bold text-gray-900 mb-2">Processando...</h2>
-                    <p id="processingStatus" class="text-gray-600">Iniciando...</p>
-                </div>
-
-                <!-- Barra de Progresso -->
-                <div class="mb-6">
-                    <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
-                        <div id="progressBar" 
-                             class="bg-blue-600 h-4 rounded-full transition-all duration-300" 
-                             style="width: 0%">
-                        </div>
+    <div id="processingSection" class="hidden fade-in">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <div class="spinner mx-auto mb-4"></div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Processando...</h2>
+                <p id="processingStatus" class="text-gray-600 mb-4">Iniciando...</p>
+                
+                <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden mb-2">
+                    <div id="progressBar" 
+                         class="bg-blue-600 h-full transition-all duration-300" 
+                         style="width: 0%">
                     </div>
                 </div>
+                <div class="flex justify-between text-xs text-gray-600">
+                    <span id="progressPercent">0%</span>
+                    <span id="estimatedTime"></span>
+                </div>
+            </div>
 
-                <!-- Steps Indicator -->
-                <div class="flex justify-center space-x-4 text-sm">
-                    <div id="step1" class="flex items-center space-x-2 opacity-50">
+            <div class="flex items-center justify-center gap-4 mb-6">
+                <div id="step1" class="flex flex-col items-center opacity-50">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mb-2">
                         <span id="step1Icon" class="text-2xl">⏳</span>
-                        <span class="font-medium">Extração PyAFAR</span>
                     </div>
-                    <span class="text-gray-400">→</span>
-                    <div id="step2" class="flex items-center space-x-2 opacity-50">
+                    <span class="text-xs text-gray-600 text-center">
+                        Extração<br/>
+                        <span class="tooltip">PyAFAR
+                            <span class="tooltiptext">Sistema de detecção automática de Action Units</span>
+                        </span>
+                    </span>
+                </div>
+
+                <div class="flex-1 h-1 bg-gray-200 rounded"></div>
+
+                <div id="step2" class="flex flex-col items-center opacity-50">
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mb-2">
                         <span id="step2Icon" class="text-2xl">⏳</span>
-                        <span class="font-medium">Análise Afetiva</span>
                     </div>
-                    <span class="text-gray-400">→</span>
-                    <div id="step3" class="flex items-center space-x-2 opacity-50">
-                        <span id="step3Icon" class="text-2xl">⏳</span>
-                        <span class="font-medium">Concluído</span>
-                    </div>
-                </div>
-
-                <!-- Informação de tempo estimado -->
-                <div class="mt-6 text-center text-sm text-gray-500">
-                    <p>⏱️ Tempo estimado: 2-5 minutos (depende do tamanho do vídeo)</p>
+                    <span class="text-xs text-gray-600 text-center">Concluído</span>
                 </div>
             </div>
+
+            <div class="text-center text-xs text-gray-500">
+                ⏱️ Tempo estimado: 2-10 minutos (depende do tamanho do vídeo)
+            </div>
         </div>
+    </div>
 
-        <!-- ===================================================================== -->
-        <!-- SEÇÃO 3: ESCOLHA DO USUÁRIO (NOVA) -->
-        <!-- ===================================================================== -->
-        <div id="choiceSection" class="hidden fade-in">
-            <div class="bg-white rounded-xl shadow-lg p-8">
-                <div class="text-center mb-8">
-                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span class="text-4xl">✅</span>
-                    </div>
-                    <h2 class="text-2xl font-bold text-gray-900 mb-2">Análise Concluída!</h2>
-                    <p class="text-gray-600 mb-2">
-                        PyAFAR extraiu as Action Units e o modelo detectou estados afetivos.
-                    </p>
-                    <p class="text-sm text-gray-500">
-                        Job ID: <span id="choiceJobId" class="font-mono bg-gray-100 px-2 py-1 rounded text-xs"></span>
-                    </p>
+    <div id="choiceSection" class="hidden fade-in">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-4xl">✅</span>
                 </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Análise Concluída!</h2>
+                <p class="text-gray-600">
+                    Os dados extraídos pelo PyAFAR estão prontos.<br/>
+                    O que você gostaria de fazer agora?
+                </p>
+            </div>
 
-                <div class="mb-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">
-                        O que você gostaria de fazer agora?
-                    </h3>
-                    
-                    <!-- Opção 1: Dashboard Interativo -->
-                    <div class="choice-card mb-4 p-6 border-2 border-blue-200 rounded-lg cursor-pointer bg-gradient-to-br from-blue-50 to-blue-100" 
-                         onclick="document.getElementById('dashboardBtn').click()">
-                        <div class="flex items-start">
-                            <div class="text-5xl mr-4">📊</div>
-                            <div class="flex-1">
-                                <h4 class="text-xl font-bold text-blue-900 mb-2">Painel Interativo</h4>
-                                <p class="text-sm text-blue-800 mb-3">
-                                    Explore os dados de forma interativa: visualize AUs ao longo do tempo, 
-                                    veja estados afetivos sincronizados com o vídeo, e navegue pelos resultados.
-                                </p>
-                                <div class="grid grid-cols-2 gap-2 text-xs text-blue-700">
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Acesso imediato
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Gráficos interativos
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Navegação temporal
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Exportação em CSV
-                                    </div>
-                                </div>
-                            </div>
+            <div class="space-y-4 mb-6">
+                <div class="choice-card border-2 border-blue-500 bg-blue-50 rounded-lg p-6 cursor-pointer" onclick="document.getElementById('dashboardBtn').click()">
+                    <div class="flex items-start gap-4">
+                        <div class="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <span class="text-3xl">📊</span>
                         </div>
-                    </div>
-
-                    <!-- Opção 2: Renderizar Vídeo -->
-                    <div class="choice-card p-6 border-2 border-purple-200 rounded-lg cursor-pointer bg-gradient-to-br from-purple-50 to-purple-100" 
-                         onclick="document.getElementById('renderBtn').click()">
-                        <div class="flex items-start">
-                            <div class="text-5xl mr-4">🎥</div>
-                            <div class="flex-1">
-                                <h4 class="text-xl font-bold text-purple-900 mb-2">Gerar Vídeo com Gráficos</h4>
-                                <p class="text-sm text-purple-800 mb-3">
-                                    Renderize um vídeo com todos os gráficos de AUs e estados afetivos 
-                                    plotados junto ao vídeo original para apresentações ou análise offline.
-                                </p>
-                                <div class="grid grid-cols-2 gap-2 text-xs text-purple-700">
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Vídeo completo
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Ideal para apresentações
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">✓</span> Exportável
-                                    </div>
-                                    <div class="flex items-center">
-                                        <span class="mr-2">⚠</span> Leva ~2-5 min
-                                    </div>
+                        <div class="flex-1">
+                            <h3 class="text-xl font-bold text-blue-900 mb-2">
+                                Painel Interativo
+                                <span class="ml-2 text-xs bg-blue-600 text-white px-2 py-1 rounded-full">RECOMENDADO</span>
+                            </h3>
+                            <p class="text-sm text-blue-800 mb-3">
+                                Explore os dados de forma interativa: visualize 
+                                <span class="tooltip font-semibold">AUs
+                                    <span class="tooltiptext">Action Units - movimentos faciais detectados</span>
+                                </span> 
+                                ao longo do tempo e navegue pelos resultados.
+                            </p>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-blue-700">
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Acesso imediato
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Gráficos interativos
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Navegação temporal
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Exportação em  
+                                    <span class="tooltip"> CSV
+                                        <span class="tooltiptext">Arquivo de planilha</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Botões de ação -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <button id="dashboardBtn" 
-                            class="bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 font-semibold text-lg transition-colors shadow-md hover:shadow-lg">
-                        📊 Painel Interativo
-                    </button>
-                    <button id="renderBtn" 
-                            class="bg-purple-600 text-white py-4 px-6 rounded-lg hover:bg-purple-700 font-semibold text-lg transition-colors shadow-md hover:shadow-lg">
-                        🎥 Gerar Vídeo
-                    </button>
-                </div>
-
-                <!-- Informação adicional -->
-                <div class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                    <p class="text-sm text-amber-800">
-                        <span class="font-semibold">💡 Dica:</span> 
-                        Você pode explorar os dados no painel interativo agora e gerar o vídeo depois, se necessário. 
-                        O painel oferece acesso imediato sem tempo de espera.
-                    </p>
+                <div class="choice-card border-2 border-gray-200 bg-white rounded-lg p-6 cursor-pointer hover:border-purple-400" onclick="document.getElementById('renderBtn').click()">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <span class="text-2xl">🎬</span>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-lg font-bold text-gray-900 mb-2">Gerar Vídeo com Gráficos</h3>
+                            <p class="text-sm text-gray-600 mb-3">
+                                Crie um vídeo com todos os gráficos de AUs e demais parâmetros junto ao vídeo original para apresentações ou análise offline.
+                            </p>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-gray-600">
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Vídeo completo
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Adequado à análise offline
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">✓</span> Exportável
+                                </div>
+                                <div class="flex items-center">
+                                    <span class="mr-2">⚠️</span> Leva ~2-5 min
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- ===================================================================== -->
-        <!-- SEÇÃO 4: RESULTADO -->
-        <!-- ===================================================================== -->
-        <div id="resultSection" class="hidden fade-in">
-            <div class="bg-white rounded-xl shadow-lg p-8">
-                <div class="text-center mb-8">
-                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span class="text-4xl">🎉</span>
-                    </div>
-                    <h2 class="text-2xl font-bold text-gray-900 mb-2">Processamento Completo!</h2>
-                    <p class="text-gray-600">
-                        Seu vídeo foi processado com sucesso. Baixe os resultados ou explore no painel interativo.
-                    </p>
-                </div>
-
-                <div class="space-y-3">
-                    <!-- Botão: Ver Dashboard -->
-                    <button id="viewDashboardBtn" 
-                            class="w-full bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 font-semibold text-lg transition-colors flex items-center justify-center">
-                        <span class="mr-2">📊</span>
-                        Ver no Painel Interativo
-                    </button>
-
-                    <!-- Botão: Download Vídeo Renderizado -->
-                    <button id="downloadBtn" 
-                            class="w-full bg-green-600 text-white py-4 px-6 rounded-lg hover:bg-green-700 font-semibold text-lg transition-colors flex items-center justify-center">
-                        <span class="mr-2">🎥</span>
-                        Baixar Vídeo com Gráficos
-                    </button>
-
-                    <!-- Botão: Download CSV PyAFAR -->
-                    <button id="downloadCsvBtn" 
-                            class="w-full bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 font-semibold transition-colors flex items-center justify-center">
-                        <span class="mr-2">📊</span>
-                        Baixar Dados PyAFAR (CSV)
-                    </button>
-
-                    <!-- Botão: Download Estados Afetivos -->
-                    <button id="downloadStatesBtn" 
-                            class="w-full bg-purple-600 text-white py-3 px-6 rounded-lg hover:bg-purple-700 font-semibold transition-colors flex items-center justify-center">
-                        <span class="mr-2">🧠</span>
-                        Baixar Estados Afetivos (CSV)
-                    </button>
-                </div>
-
-                <!-- Informações sobre os arquivos -->
-                <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <h4 class="font-semibold text-blue-900 mb-2">📁 Arquivos Gerados:</h4>
-                    <ul class="text-sm text-blue-800 space-y-1">
-                        <li><strong>Vídeo renderizado:</strong> Vídeo original com gráficos de AUs e estados plotados</li>
-                        <li><strong>CSV PyAFAR:</strong> Intensidades de todas as Action Units por frame</li>
-                        <li><strong>CSV Estados:</strong> Estados afetivos detectados por janela temporal</li>
-                    </ul>
-                </div>
-
-                <!-- Botão: Novo Processamento -->
-                <button onclick="location.reload()" 
-                        class="w-full mt-6 bg-gray-600 text-white py-3 px-6 rounded-lg hover:bg-gray-700 font-semibold transition-colors">
-                    🔄 Processar Novo Vídeo
+            <div class="space-y-3">
+                <button id="dashboardBtn" 
+                        class="w-full bg-blue-600 text-white py-5 px-6 rounded-lg hover:bg-blue-700 font-bold text-xl transition-colors shadow-lg hover:shadow-xl flex items-center justify-center gap-3">
+                    <span class="text-3xl">📊</span>
+                    <span>Abrir Painel Interativo</span>
+                </button>
+                <button id="renderBtn" 
+                        class="w-full bg-purple-500 text-white py-3 px-6 rounded-lg hover:bg-purple-600 font-semibold text-base transition-colors shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                    <span class="text-xl">🎬</span>
+                    <span>Gerar Vídeo com Gráficos</span>
                 </button>
             </div>
-        </div>
 
-        <!-- ===================================================================== -->
-        <!-- SEÇÃO 5: ERRO -->
-        <!-- ===================================================================== -->
-        <div id="errorSection" class="hidden fade-in">
-            <div class="bg-white rounded-xl shadow-lg p-8">
-                <div class="text-center mb-8">
-                    <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span class="text-4xl">❌</span>
-                    </div>
-                    <h2 class="text-2xl font-bold text-gray-900 mb-2">Erro no Processamento</h2>
-                    <p class="text-gray-600 mb-4">
-                        Ocorreu um erro durante o processamento do vídeo.
-                    </p>
-                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-                        <p id="errorMessage" class="text-red-800 text-sm font-mono"></p>
-                    </div>
-                </div>
-
-                <button id="errorResetBtn" 
-                        class="w-full bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 font-semibold text-lg transition-colors">
-                    🔄 Tentar Novamente
-                </button>
-
-                <!-- Informações de suporte -->
-                <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                    <h4 class="font-semibold text-gray-900 mb-2">🆘 Problemas comuns:</h4>
-                    <ul class="text-sm text-gray-700 space-y-1 list-disc ml-5">
-                        <li>Verifique se o vídeo está em formato compatível (MP4, AVI, MOV)</li>
-                        <li>Certifique-se de que o arquivo não excede 2GB</li>
-                        <li>Verifique se há um rosto visível no vídeo (suporte a múltiplos indivíduos desabilitado)</li>
-                        <li>Recomendado usar vídeos com duração de até 3 minutos</li>
-                        <li>Vídeos inferiores a 15 segundos podem aumentar imprecisão da Análise Afetiva</li>
-                    </ul>
-                </div>
+            <div class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <p class="text-sm text-amber-800">
+                    <span class="font-semibold">💡 Dica:</span> 
+                    Você pode explorar os dados no painel interativo agora e gerar o vídeo depois, se necessário. 
+                    O painel oferece acesso imediato à visualização sem tempo de espera.
+                </p>
             </div>
         </div>
+    </div>
 
-    </main>
+    <div id="resultSection" class="hidden fade-in">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-4xl">🎉</span>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Processamento Completo!</h2>
+                <p class="text-gray-600">
+                    Seu vídeo foi processado com sucesso. Baixe os resultados ou explore no Painel Interativo.
+                </p>
+            </div>
 
-    <!-- Footer -->
-    <footer class="mt-12 pb-8 text-center text-sm text-gray-500">
-        <p>PyAFAR Web App v3.1 - Action Units e Análise Afetiva com foco Educacional</p>
-        <p class="mt-1">Baseado em metodologia científica com fundamentação em FACS e Affective Computing</p>
-    </footer>
+            <div class="space-y-3">
+                <button id="viewDashboardBtn" 
+                        class="w-full bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 font-semibold text-lg transition-colors flex items-center justify-center">
+                    <span class="mr-2">📊</span>
+                    Ver no Painel Interativo
+                </button>
 
-    <!-- Script -->
-    <script src="{{ url_for('pages.static', filename='js/script.js') }}"></script>
+                <button id="downloadBtn" 
+                        class="w-full bg-green-600 text-white py-4 px-6 rounded-lg hover:bg-green-700 font-semibold text-lg transition-colors flex items-center justify-center">
+                    <span class="mr-2">🎥</span>
+                    Baixar Vídeo com Gráficos
+                </button>
+
+                <button id="downloadCsvBtn" 
+                        class="w-full bg-indigo-600 text-white py-3 px-6 rounded-lg hover:bg-indigo-700 font-semibold transition-colors flex items-center justify-center">
+                    <span class="mr-2">📊</span>
+                    Baixar Dados PyAFAR (CSV)
+                </button>
+                
+                <button id="downloadStatesBtn" 
+                        data-requires-affect="true"
+                        class="hidden w-full bg-purple-600 text-white py-3 px-6 rounded-lg hover:bg-purple-700 font-semibold transition-colors flex items-center justify-center">
+                    <span class="mr-2">🧠</span>
+                    Baixar Estados Afetivos (CSV)
+                </button>
+            </div>
+
+            <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h4 class="font-semibold text-blue-900 mb-2">📁 Arquivos Gerados:</h4>
+                <ul class="text-sm text-blue-800 space-y-1">
+                    <li><strong>Vídeo renderizado:</strong> Vídeo original com gráficos de AUs e estados plotados</li>
+                    <li><strong>CSV PyAFAR:</strong> Intensidades de todas as Action Units por 
+                        <span class="tooltip">frame
+                            <span class="tooltiptext">Cada imagem individual que compõe o vídeo</span>
+                        </span>
+                    </li>
+                    <li id="statesFileInfo" data-requires-affect="true" class="hidden"><strong>CSV Estados:</strong> Estados afetivos detectados por janela temporal</li>
+                </ul>
+            </div>
+
+            <button onclick="location.reload()" 
+                    class="w-full mt-6 bg-gray-600 text-white py-3 px-6 rounded-lg hover:bg-gray-700 font-semibold transition-colors">
+                🔄 Processar Novo Vídeo
+            </button>
+        </div>
+    </div>
+
+    <div id="errorSection" class="hidden fade-in">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-4xl">❌</span>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Erro no Processamento</h2>
+                <p class="text-gray-600 mb-4">
+                    Ocorreu um erro durante o processamento do vídeo.
+                </p>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <p id="errorMessage" class="text-red-800 text-sm font-mono"></p>
+                </div>
+            </div>
+
+            <button id="errorResetBtn" 
+                    class="w-full bg-blue-600 text-white py-4 px-6 rounded-lg hover:bg-blue-700 font-semibold text-lg transition-colors">
+                🔄 Tentar Novamente
+            </button>
+
+            <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+                <h4 class="font-semibold text-gray-900 mb-2">🆘 Recomendações:</h4>
+                <ul class="text-sm text-gray-700 space-y-1 list-disc ml-5">
+                    <li>Verifique se o vídeo está em formato compatível (MP4, AVI, MOV)</li>
+                    <li>Certifique-se de que o arquivo não excede 2GB</li>
+                    <li>Verifique se há um rosto visível no vídeo</li>
+                    <li>Recomendado usar vídeos com duração de até 3 minutos</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<div id="glossaryModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeGlossary()">&times;</span>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">📚 Glossário de Termos</h2>
+        <div class="space-y-4 max-h-96 overflow-y-auto pr-2">
+            <div class="border-b pb-3">
+                <h3 class="font-semibold text-gray-900">Action Units (AUs)</h3>
+                <p class="text-sm text-gray-600">Movimentos específicos dos músculos faciais codificados pelo sistema FACS (Facial Action Coding System). Cada AU representa a ativação de um ou mais músculos.</p>
+            </div>
+            <div class="border-b pb-3">
+                <h3 class="font-semibold text-gray-900">CSV</h3>
+                <p class="text-sm text-gray-600">Arquivo de planilha (Comma-Separated Values) que pode ser aberto no Excel, LibreOffice ou Google Sheets. Contém os dados numéricos da análise.</p>
+            </div>
+            <div class="border-b pb-3">
+                <h3 class="font-semibold text-gray-900">Frame</h3>
+                <p class="text-sm text-gray-600">Cada imagem individual que compõe o vídeo. Um vídeo de 30 FPS tem 30 frames por segundo.</p>
+            </div>
+            <div class="border-b pb-3">
+                <h3 class="font-semibold text-gray-900">PyAFAR</h3>
+                <p class="text-sm text-gray-600">Sistema automático de detecção de Action Units baseado em inteligência artificial e redes neurais convolucionais.</p>
+            </div>
+            <div class="border-b pb-3">
+                <h3 class="font-semibold text-gray-900">FACS</h3>
+                <p class="text-sm text-gray-600">Facial Action Coding System - Sistema de codificação de movimentos faciais desenvolvido por Ekman e Friesen, base científica para análise de expressões.</p>
+            </div>
+        </div>
+        <div class="mt-4 pt-4 border-t">
+            <button onclick="closeGlossary()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                Fechar
+            </button>
+        </div>
+    </div>
+</div>
+
+<footer class="mt-12 pb-8 text-center text-sm text-gray-500">
+
+        <p class="mt-1">Baseado em metodologia científica e com fundamentação no modelo FACS</p>
+        <p class="mt-2">
+  Utiliza 
+  <a href="https://github.com/AffectAnalysisGroup/PyAFAR" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">
+    PyAFAR
+  </a>
+  © 
+  <a href="https://github.com/AffectAnalysisGroup" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">
+    AffectAnalysisGroup
+  </a>
+  para fins não-comerciais.
+</p>
+
+</footer>
+
+<script src="{{ url_for('pages.static', filename='js/script.js') }}"></script>
+
+<script>
+// Funções do glossário
+function openGlossary() {
+    document.getElementById('glossaryModal').style.display = 'block';
+}
+
+function closeGlossary() {
+    document.getElementById('glossaryModal').style.display = 'none';
+}
+
+// Fechar modal ao clicar fora
+window.onclick = function(event) {
+    const modal = document.getElementById('glossaryModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
 
 </body>
 </html>

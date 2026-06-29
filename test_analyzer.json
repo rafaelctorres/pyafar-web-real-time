@@ -1,0 +1,1 @@
+[{"component": "test", "function": "test_func", "timestamp": "2025-01-26T12:00:00", "execution_time_seconds": 10.5, "system_info": {"cpu_cores": 20, "samples_collected": 50}, "cpu": {"avg_percent": 50.0, "max_percent": 80.0, "min_percent": 20.0}, "memory": {"start_mb": 100.0, "end_mb": 150.0, "delta_mb": 50.0, "peak_mb": 160.0}}]

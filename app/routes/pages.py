@@ -32,7 +32,7 @@ def index():
     Returns:
         HTML da página de upload.
     """
-    return render_template("index.html")
+    return render_template("index.html", config=Config)
 
 
 @pages_bp.route("/dashboard")
@@ -45,8 +45,22 @@ def dashboard():
     Returns:
         HTML do dashboard.
     """
-    return render_template("dashboard.html")
+    return render_template("dashboard.html", config=Config)
 
+
+# =============================================================================
+# CÂMERA EM TEMPO REAL — adicionar em pages.py
+# =============================================================================
+
+
+@pages_bp.route("/camera")
+def camera():
+    """Página de processamento em tempo real via câmera.
+
+    Returns:
+        HTML da página de câmera.
+    """
+    return render_template("camera.html", config=Config)
 
 # =============================================================================
 # ASSETS ESTÁTICOS (fallback se não servidos pelo static/)

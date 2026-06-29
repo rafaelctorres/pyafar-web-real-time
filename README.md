@@ -1,37 +1,126 @@
-PyAFAR Web Analysis Tool
-Descrição do Projeto
-Este software é uma aplicação web desenvolvida para a extração automatizada e visualização de dados baseados no Facial Action Coding System (FACS). A ferramenta utiliza a biblioteca PyAFAR para processar vídeos contendo expressões faciais, gerando métricas quantitativas sobre Action Units (AUs).
+\# PyAFAR Live - Real-Time Facial Action Unit Analysis
 
-O projeto é realizado no contexto do Trabalho de Conclusão de Curso de Bacharelado em Sistemas e Mídias Digitais. A arquitetura foi desenhada para facilitar modularidade, clareza no fluxo de dados e reprodutibilidade. Foi codificado majoritariamente em Python 3.9.25. Também utiliza HTML, CSS3 e JS e Flask.
 
-Arquitetura e Funcionalidades
-A aplicação atua como uma interface entre o usuário pesquisador e os algoritmos de visão computacional, abstraindo a complexidade do processamento bruto.
 
-Processamento de Vídeo: Obtenção de arquivos de vídeo enviados pelo usuário e decomposição frame-a-frame.
+\[!\[Python Version](https://img.shields.io/badge/python-3.9%2B-blue)](https://python.org)
 
-Extração de Dados: Utilização do pipeline do PyAFAR na versão 4.0 para estimativas de detecção de Action Units e outros dados de movimento e geometria facial.
+\[!\[Flask](https://img.shields.io/badge/flask-2.0+-green)](https://flask.palletsprojects.com/)
 
-Visualização: Renderização de gráficos para análise temporal das ativações musculares faciais, integrados a painel dinâmico ou vídeo.
+\[!\[PyAFAR](https://img.shields.io/badge/PyAFAR-4.0-orange)](https://github.com/rafaelctorres/pyafar)
 
-Padronização: Considera padrões de design que favorecem a escalabilidade e a manutenção acadêmica.
 
-Usabilidade: Considera bibliografia científica em IHC, UX Design e Design de Interfaces Gráficas na definição dos aspectos visuais, arquiteturais  e de navegação da aplicação.
 
-Configuração e Execução
-O ambiente de desenvolvimento requer Python e PyAFAR previamente instalados. Recomenda-se o isolamento das dependências em um ambiente virtual. Recomenda-se o software Anaconda para executar o backend em um ambiente pyafar. Os scripts que chamam o módulo do PyAFAR acessam um caminho 'hardcoded', necessitando de adaptação do código ao caminho dessa biblioteca no seu próprio sistema.
+A real-time web application that captures live video from your camera and processes facial expressions instantly using the PyAFAR library. Unlike traditional batch-processing tools, this version provides \*\*immediate visual feedback\*\* on Action Unit (AU) occurrence and intensity as you move your face in front of the camera.
 
-Clone o repositório em seu ambiente local.
 
-Modifique no código o caminho de acesso aos arquivos do PyAFAR.
 
-Instale as dependências listadas no arquivo requirements.txt.
+> \*\*Academic Context:\*\* This project is part of an undergraduate thesis (BSc in Systems and Digital Media) at the Federal University of Ceará (UFC), developed by Rafael Torres under the supervision of Prof. Gilvan Maia.
 
-Execute o script principal para inicializar o servidor web.
 
-Acesse a aplicação localmente via navegador para realizar uploads e análises.
 
-Observações
-Nesta versão, há inconsistências na interface e alguns botões podem estar quebrados. Há aproximadamente 450mb de arquivos de vídeo e tabelas nas pastas Output e Upload, que registram o histórico de testes da aplicação feitos durante o desenvolvimento. Esses arquivos não são necessários à implementação.
+\---
 
-Contexto de desenvolvimento
-Desenvolvido por Rafael Torres e orientado pelo prof. Gilvan Maia na Universidade Federal do Ceará em 2026
+
+
+\## ✨ Key Features
+
+
+
+\- \*\*Live Webcam Capture:\*\* Uses the browser's native `getUserMedia` API to stream video directly to the backend.
+
+\- \*\*Real-Time AU Processing:\*\* Uses onnx models, converted from PyAFAR, to detect facial landmarks and estimate Action Units (e.g., AU01, AU02, AU04, etc.) on a frame-by-frame basis.
+
+\- \*\*Instant Visual Feedback:\*\* Displays AU occurrence and intensity values dynamically on the screen—either live-updating bar.
+
+\- \*\*Modular Web Interface:\*\* UI built with HTML5, CSS3, and JavaScript, communicating with Flask backend.
+
+
+
+\---
+
+
+
+\## 🧠 How It Works
+
+
+
+1\. The user grants camera permissions via the browser.
+
+2\. Video frames are captured and sent to the Flask server via a WebSocket or HTTP streaming endpoint.
+
+3\. The server passes each frame through the PyAFAR inference pipeline.
+
+4\. Detected Action Units (occurrence and intensity scores) are extracted.
+
+5\. The results are sent back to the frontend and rendered in real-time alongside the original video feed.
+
+
+
+\---
+
+
+
+\## 🛠️ Tech Stack
+
+
+
+\- \*\*Backend:\*\* Python 3.9.25, Flask
+
+\- \*\*Computer Vision:\*\* PyAFAR 4.0 for GPU, OpenCV
+
+\- \*\*Frontend:\*\* HTML5, CSS3, Vanilla JavaScript (Canvas/WebRTC)
+
+
+
+\---
+
+
+
+\## 🚀 Getting Started
+
+
+
+\### Prerequisites
+
+\- Python 3.9 or higher installed.
+
+\- Anaconda (recommended for managing the PyAFAR GPU version) or `venv`.
+
+\- A working webcam.
+
+
+
+\### Installation
+
+
+
+1\. \*\*Clone the repository:\*\*
+
+&#x20;  ```bash
+
+&#x20;  git clone https://github.com/rafaelctorres/pyafar-web-real-time.git
+
+&#x20;  cd pyafar-web-real-time
+
+2. \*\*Install Dependencies\*\*
+   ```bash
+
+&#x20;  pip install -r requirements.txt
+
+
+3.Run the application:
+
+&#x20;  ```bash
+
+&#x20;  python run.py
+
+
+
+4\. \*\*Open your browser\*\* 
+
+&#x20;  and navigate to http://127.0.0.1:5000.
+
+
+
+
+
